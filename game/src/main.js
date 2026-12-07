@@ -6,7 +6,7 @@ import { VIEW_W, VIEW_H, WALK_SPEED, SEED_DEFAULT, seededRng } from './config.js
 import { SCENES, SCENE_ORDER } from './world.js';
 import { createInventory, slotAtPoint } from './inventory.js';
 import { createPuzzleState, resolveHotspot, useItemOnHotspot, resolveDialogueAction, objectiveStates, checkEnding } from './puzzles.js';
-import { bramDialogue, bramStoryLine, gullDialogue, wrenLine } from './dialogue.js';
+import { bramDialogue, bramStoryLine, gullDialogue, wrenLine, logbookDialogue } from './dialogue.js';
 import { createInput, toViewCoords, hotspotAtPoint, cursorLabelFor, updateHover } from './input.js';
 import { drawGame, dialogueChoiceRects } from './render.js';
 import { startAmbience, playSfx, toggleMute, isMuted } from './audio.js';
@@ -133,6 +133,8 @@ function openDialogueKind(kind) {
     G.dialogue = gullDialogue({ hasFlint: G.p.hasFlint, hasFish: G.p.hasFish });
   } else if (kind === 'gull-trade') {
     G.dialogue = gullDialogue({ hasFlint: false, hasFish: true });
+  } else if (kind === 'logbook') {
+    G.dialogue = logbookDialogue(1);
   }
   updateStatus();
 }
@@ -147,6 +149,14 @@ function chooseDialogue(action) {
   }
   if (action === 'bram-story-1') {
     G.dialogue = bramStoryLine(1);
+    return;
+  }
+  if (action === 'logbook-2') {
+    G.dialogue = logbookDialogue(2);
+    return;
+  }
+  if (action === 'logbook-3') {
+    G.dialogue = logbookDialogue(3);
     return;
   }
   if (action === 'bram-story-2') {

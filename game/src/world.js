@@ -24,6 +24,7 @@ export const SCENES = {
     title: 'LAMP ROOM \u2014 the great lens waits in the dark',
     hotspots: [
       { id: 'reservoir', label: 'Oil reservoir', verb: 'Use oil on reservoir', x: 420, y: 470, r: 64, kind: 'use', action: 'reservoir' },
+      { id: 'gauge', label: 'Oil gauge', verb: 'Check the oil gauge', x: 420, y: 355, r: 42, kind: 'look', action: 'gauge' },
       { id: 'wick-drawer', label: 'Wick drawer', verb: 'Open wick drawer', x: 640, y: 520, r: 56, kind: 'take', action: 'wick-drawer' },
       { id: 'lens', label: 'Great lens', verb: 'Look at the lens', x: 880, y: 330, r: 78, kind: 'look', action: 'lens' },
       { id: 'crank', label: 'Focus crank', verb: 'Turn the crank', x: 1060, y: 540, r: 56, kind: 'crank', action: 'crank' },

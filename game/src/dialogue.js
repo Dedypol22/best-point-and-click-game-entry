@@ -102,3 +102,35 @@ export function gullDialogue(flags) {
   }
   return wrenLine('A gull guards the nest \u2014 and there, under its wing: a flint! It watches my hands. It wants food, not a fight.');
 }
+
+// The old keeper's logbook, open on the workbench: three pages worth
+// re-reading. The middle page is the clue that names the gull thief.
+export function logbookDialogue(page) {
+  if (page === 2) {
+    return {
+      speaker: "Keeper's Log",
+      line: '“The gull stole Bram\u2019s flint again. It nests by the lighthouse door and guards shiny things like treasure. Offer it fish. Gulls always trade.”',
+      choices: [
+        { label: 'Read the last page', action: 'logbook-3' },
+        { label: 'Close the book', action: 'close' },
+      ],
+    };
+  }
+  if (page === 3) {
+    return {
+      speaker: "Keeper's Log",
+      line: '“Last entry. If you are reading this, you are the keeper now. Keep the light. The ships below are counting on it. \u2014 Anselm.”',
+      choices: [
+        { label: 'Close the book', action: 'close' },
+      ],
+    };
+  }
+  return {
+    speaker: "Keeper's Log",
+    line: '“12th of Storm-month. The lamp drinks a can a week. If the light ever dies, check the shed first \u2014 oil, wick, spark. In that order.”',
+    choices: [
+      { label: 'Turn the page', action: 'logbook-2' },
+      { label: 'Close the book', action: 'close' },
+    ],
+  };
+}

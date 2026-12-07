@@ -83,8 +83,12 @@ export function resolveHotspot(p, inv, sceneId, action, sel) {
       take('oil');
       return { text: 'Oil can, full and heavy. This is what the lamp has been thirsting for.', sfx: 'take' };
     }
+    case 'gauge': {
+      if (p.oilIn) return { text: 'The gauge needle sits at FULL \u2014 oil pressing up the glass, the lamp ready to drink.' };
+      return { text: 'The gauge reads EMPTY. The glass is dry \u2014 no oil, no light. The shed holds a can.' };
+    }
     case 'logbook': {
-      return { text: 'Logbook, last entry: “Storm took the flint? No \u2014 the GULL took it. It nests by the lighthouse door.”' };
+      return { dialogue: 'logbook' };
     }
     case 'exit-shed': return { moveTo: 'cliff', text: '' };
     case 'enter-lamp': return { moveTo: 'lamp', text: 'Up the winding stair \u2014 ninety steps, and the great lens waiting in the dark.' };

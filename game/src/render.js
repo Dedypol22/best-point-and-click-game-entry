@@ -33,6 +33,19 @@ function sky(ctx, t, lit) {
   for (const [x, y] of stars) {
     ctx.fillRect(x, y, 2, 2);
   }
+  // Gulls circling over the cliff, wings mid-beat. They fly low enough
+  // to stay clear of the staged dialogue box parked at the top.
+  ctx.strokeStyle = 'rgba(30, 24, 48, 0.85)';
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  const flap = Math.sin(t * 2.2) * 4;
+  for (const [gx, gy, gs] of [[300, 245, 1], [620, 265, 0.8], [1090, 235, 1.15]]) {
+    ctx.beginPath();
+    ctx.moveTo(gx - 12 * gs, gy - flap * gs);
+    ctx.quadraticCurveTo(gx - 4 * gs, gy + 4, gx, gy);
+    ctx.quadraticCurveTo(gx + 4 * gs, gy + 4, gx + 12 * gs, gy - flap * gs);
+    ctx.stroke();
+  }
   // Slow parallax clouds.
   ctx.fillStyle = 'rgba(43, 35, 80, 0.55)';
   for (let i = 0; i < 4; i++) {
@@ -67,6 +80,13 @@ function sea(ctx, t) {
       else ctx.lineTo(x, yy);
     }
     ctx.stroke();
+  }
+  // Sun glitter: a shimmering column under the low sun.
+  ctx.fillStyle = 'rgba(255, 200, 120, 0.5)';
+  for (let row = 0; row < 7; row++) {
+    const y = 436 + row * 18;
+    const w = 26 + row * 14 + Math.sin(t * 2 + row * 1.3) * 6;
+    ctx.fillRect(1050 - w / 2, y, w, 4);
   }
 }
 
@@ -208,16 +228,23 @@ function supplyCrate(ctx) {
 }
 
 function noticeBoard(ctx) {
+  // Board sits low enough that its own hotspot pill never covers the text:
+  // the ring's top dot lands above the board, the text stays clear.
   ctx.fillStyle = PALETTE.woodDark;
-  ctx.fillRect(856, 380, 8, 90);
-  ctx.fillRect(896, 380, 8, 90);
+  ctx.fillRect(842, 442, 8, 62);
+  ctx.fillRect(910, 442, 8, 62);
   ctx.fillStyle = '#c9a86a';
-  ctx.fillRect(840, 340, 80, 52);
+  ctx.fillRect(826, 390, 104, 54);
+  ctx.strokeStyle = '#2c1e12';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(826, 390, 104, 54);
   ctx.fillStyle = '#2c1e12';
-  ctx.font = 'bold 10px sans-serif';
-  ctx.fillText('KEEPER', 852, 358);
-  ctx.fillText('BOARD', 855, 372);
-  ctx.fillText('3 TASKS', 852, 386);
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('KEEPER', 878, 408);
+  ctx.fillText('BOARD', 878, 422);
+  ctx.fillText('3 TASKS', 878, 436);
+  ctx.textAlign = 'left';
 }
 
 // Wren, the keeper: yellow coat, brown hat, readable silhouette.
@@ -531,9 +558,10 @@ function drawInventory(ctx, inv, hoverSlot) {
   });
 }
 
-function drawObjectives(ctx, objectives) {
+function drawObjectives(ctx, G) {
+  const objectives = G.objectives;
   ctx.fillStyle = PALETTE.uiPanelSoft;
-  roundRect(ctx, 16, 16, 330, 26 + objectives.length * 24, 10);
+  roundRect(ctx, 16, 16, 330, 26 + objectives.length * 24 + 30, 10);
   ctx.fill();
   ctx.fillStyle = PALETTE.uiGold;
   ctx.font = 'bold 13px sans-serif';
@@ -544,15 +572,34 @@ function drawObjectives(ctx, objectives) {
     ctx.font = '13px sans-serif';
     ctx.fillText((o.done ? '\u2713 ' : '\u25cb ') + o.label, 28, y);
   });
+  // Visible lamp-oil gauge: the layered system reads in the HUD too.
+  const gy = 58 + objectives.length * 24 + 8;
+  ctx.fillStyle = PALETTE.uiDim;
+  ctx.font = 'bold 11px sans-serif';
+  ctx.fillText('LAMP OIL', 28, gy);
+  ctx.strokeStyle = 'rgba(244, 234, 216, 0.5)';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(110, gy - 11, 120, 12);
+  if (G.p.oilIn) {
+    ctx.fillStyle = '#c98a2e';
+    ctx.fillRect(111, gy - 10, 118, 10);
+    ctx.fillStyle = PALETTE.checkGreen;
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText('FULL', 238, gy);
+  } else {
+    ctx.fillStyle = PALETTE.uiDim;
+    ctx.font = 'bold 11px sans-serif';
+    ctx.fillText('EMPTY', 238, gy);
+  }
 }
 
-// Dialogue box geometry. Staged shots may carry dlg.box {x, y, w} to
+// Dialogue box geometry. Staged shots may carry dlg.box {x, y, w, h} to
 // park the box clear of the hotspot rings (top of the room, where the
 // wall is empty); gameplay dialogues never set it, so play layout is
-// untouched. Height is fixed at 158.
+// untouched. Height defaults to 158.
 function dialogueBox(dlg) {
   const b = dlg && dlg.box;
-  if (b) return { x: b.x, y: b.y, w: b.w, h: 158 };
+  if (b) return { x: b.x, y: b.y, w: b.w, h: b.h || 158 };
   return { x: 360, y: 470, w: 800, h: 158 };
 }
 
@@ -563,7 +610,7 @@ function drawDialogue(ctx, dlg, t) {
   const boxX = box.x;
   const boxW = box.w;
   ctx.fillStyle = PALETTE.uiPanel;
-  roundRect(ctx, boxX, boxY, boxW, 158, 14);
+  roundRect(ctx, boxX, boxY, boxW, box.h, 14);
   ctx.fill();
   ctx.strokeStyle = PALETTE.hotRing;
   ctx.lineWidth = 2;
@@ -579,7 +626,7 @@ function drawDialogue(ctx, dlg, t) {
   ctx.font = 'bold 14px sans-serif';
   dlg.choices.forEach((c) => {
     const w = ctx.measureText(c.label).width + 28;
-    const cy = boxY + 108;
+    const cy = boxY + box.h - 50;
     ctx.fillStyle = 'rgba(255, 210, 122, 0.9)';
     roundRect(ctx, cx, cy, w, 34, 17);
     ctx.fill();
@@ -595,7 +642,7 @@ export function dialogueChoiceRects(dlg) {
   const box = dialogueBox(dlg);
   const rects = [];
   let cx = box.x + 28;
-  const cy = box.y + 108;
+  const cy = box.y + box.h - 50;
   const measure = (label) => label.length * 8 + 28;
   dlg.choices.forEach((c) => {
     const w = measure(c.label);
@@ -623,75 +670,252 @@ function wrapText(ctx, text, x, y, maxW, lineH) {
 }
 
 function drawLampRoom(ctx, G, t) {
-  // Interior: stone walls, round window with the sea, the great lens.
-  ctx.fillStyle = '#3a3049';
-  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  ctx.fillStyle = '#2c2438';
-  ctx.fillRect(0, 0, VIEW_W, 90);
-  ctx.fillStyle = '#4a3f5e';
-  for (let i = 0; i < 8; i++) ctx.fillRect(0, 100 + i * 62, VIEW_W, 3);
-  // Round window: sea + sky + the supply ship.
+  // Interior, relit warm: stone walls with sconce light, a big round
+  // window on the sea, the great faceted lens, a brass reservoir with a
+  // readable oil gauge, the wick drawer and the focus crank.
+  const wall = ctx.createLinearGradient(0, 0, 0, 600);
+  wall.addColorStop(0, '#5c4a68');
+  wall.addColorStop(1, '#413452');
+  ctx.fillStyle = wall;
+  ctx.fillRect(0, 0, VIEW_W, 600);
+  // Wall panels + wainscot.
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.16)';
+  for (let i = 1; i < 8; i++) ctx.fillRect(i * 160, 0, 3, 480);
+  ctx.fillStyle = '#332b40';
+  ctx.fillRect(0, 480, VIEW_W, 120);
+  ctx.fillStyle = 'rgba(255, 210, 122, 0.35)';
+  ctx.fillRect(0, 478, VIEW_W, 3);
+  // Round window: moon, stars, sea and the supply ship with lit windows.
   ctx.save();
   ctx.beginPath();
-  ctx.arc(180, 200, 90, 0, Math.PI * 2);
+  ctx.arc(170, 210, 105, 0, Math.PI * 2);
   ctx.clip();
-  const g = ctx.createLinearGradient(0, 110, 0, 290);
-  g.addColorStop(0, PALETTE.skyLow);
-  g.addColorStop(0.6, PALETTE.horizon);
-  g.addColorStop(0.61, PALETTE.seaMid);
-  g.addColorStop(1, PALETTE.seaDeep);
-  ctx.fillStyle = g;
-  ctx.fillRect(90, 110, 180, 180);
-  ctx.fillStyle = '#1e1e24';
-  ctx.fillRect(140, 215, 80, 12);
-  ctx.fillRect(165, 195, 8, 22);
+  const wg = ctx.createLinearGradient(0, 105, 0, 315);
+  wg.addColorStop(0, '#2b2350');
+  wg.addColorStop(0.55, PALETTE.skyLow);
+  wg.addColorStop(0.56, PALETTE.seaMid);
+  wg.addColorStop(1, PALETTE.seaDeep);
+  ctx.fillStyle = wg;
+  ctx.fillRect(65, 105, 210, 210);
   ctx.fillStyle = '#f4ead8';
-  ctx.fillRect(160, 185, 18, 10);
+  ctx.beginPath();
+  ctx.arc(130, 160, 16, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(244, 234, 216, 0.25)';
+  ctx.beginPath();
+  ctx.arc(130, 160, 26, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  for (const [sx, sy] of [[210, 140], [235, 180], [110, 130], [200, 120]]) ctx.fillRect(sx, sy, 2, 2);
+  ctx.fillStyle = '#1e1e24';
+  ctx.fillRect(120, 258, 70, 11);
+  ctx.fillRect(148, 240, 7, 20);
+  ctx.fillStyle = '#ffd27a';
+  ctx.fillRect(132, 252, 6, 6);
+  ctx.fillRect(158, 252, 6, 6);
+  ctx.fillStyle = 'rgba(255, 210, 122, 0.4)';
+  ctx.fillRect(120, 272, 70, 3);
   ctx.restore();
   ctx.strokeStyle = '#8d8578';
   ctx.lineWidth = 8;
   ctx.beginPath();
-  ctx.arc(180, 200, 90, 0, Math.PI * 2);
+  ctx.arc(170, 210, 105, 0, Math.PI * 2);
   ctx.stroke();
-  // Floor.
-  ctx.fillStyle = '#5a4a3a';
+  ctx.strokeStyle = '#6e5a2f';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(170, 105);
+  ctx.lineTo(170, 315);
+  ctx.moveTo(65, 210);
+  ctx.lineTo(275, 210);
+  ctx.stroke();
+  // Hanging oil lamp from the ceiling, warm pool of light.
+  ctx.strokeStyle = '#3a2f1d';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(640, 0);
+  ctx.lineTo(640, 58);
+  ctx.stroke();
+  const hg = ctx.createRadialGradient(640, 82, 4, 640, 82, 60);
+  hg.addColorStop(0, 'rgba(255, 210, 122, 0.5)');
+  hg.addColorStop(1, 'rgba(255, 210, 122, 0)');
+  ctx.fillStyle = hg;
+  ctx.beginPath();
+  ctx.arc(640, 82, 60, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#6e5a2f';
+  ctx.beginPath();
+  ctx.moveTo(624, 58);
+  ctx.lineTo(656, 58);
+  ctx.lineTo(650, 90);
+  ctx.lineTo(630, 90);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = PALETTE.lampAmber;
+  ctx.beginPath();
+  ctx.ellipse(640, 82, 6, 10, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Wall sconce, left, below the window.
+  const sg = ctx.createRadialGradient(70, 380, 4, 70, 380, 42);
+  sg.addColorStop(0, 'rgba(255, 210, 122, 0.45)');
+  sg.addColorStop(1, 'rgba(255, 210, 122, 0)');
+  ctx.fillStyle = sg;
+  ctx.beginPath();
+  ctx.arc(70, 380, 42, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#6e5a2f';
+  ctx.fillRect(62, 392, 16, 22);
+  ctx.fillStyle = PALETTE.lampAmber;
+  ctx.beginPath();
+  ctx.ellipse(70, 384, 5, 9, 0, 0, Math.PI * 2);
+  ctx.fill();
+  // Framed nautical chart on the right wall.
+  ctx.fillStyle = '#6e4a2f';
+  ctx.fillRect(1024, 146, 122, 88);
+  ctx.fillStyle = '#e8d9b0';
+  ctx.fillRect(1030, 152, 110, 76);
+  ctx.strokeStyle = '#8a6a42';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(1085, 190, 22, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(1085, 168);
+  ctx.lineTo(1085, 212);
+  ctx.moveTo(1063, 190);
+  ctx.lineTo(1107, 190);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(1040, 218);
+  ctx.quadraticCurveTo(1075, 200, 1130, 168);
+  ctx.stroke();
+  ctx.fillStyle = '#2c1e12';
+  ctx.font = 'bold 9px sans-serif';
+  ctx.fillText('GULLROCK', 1042, 164);
+  // Floor: warm planks + a deep-red rug.
+  ctx.fillStyle = '#6b5138';
   ctx.fillRect(0, 600, VIEW_W, 120);
-  ctx.fillStyle = '#4a3a2c';
+  ctx.fillStyle = '#54391f';
   for (let i = 0; i < 12; i++) ctx.fillRect(i * 110, 600, 3, 120);
-  // The great lens: concentric glass rings on a brass stand.
+  // Rug, placed just above the inventory strip so it stays visible.
+  ctx.fillStyle = '#7a2f2a';
+  ctx.beginPath();
+  ctx.ellipse(640, 622, 190, 18, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#c9a86a';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.ellipse(640, 622, 170, 13, 0, 0, Math.PI * 2);
+  ctx.stroke();
+  // The great lens: faceted Fresnel glass in a brass ring, on a stand.
   const lx = 880;
   const ly = 330;
   ctx.fillStyle = '#6e5a2f';
-  ctx.fillRect(lx - 14, ly + 90, 28, 130);
+  ctx.beginPath();
+  ctx.moveTo(lx - 16, ly + 118);
+  ctx.lineTo(lx - 10, ly + 118);
+  ctx.lineTo(lx - 6, ly + 200);
+  ctx.lineTo(lx + 6, ly + 200);
+  ctx.lineTo(lx + 10, ly + 118);
+  ctx.lineTo(lx + 16, ly + 118);
+  ctx.closePath();
+  ctx.fill();
   ctx.fillStyle = '#8a732f';
-  ctx.fillRect(lx - 60, ly + 210, 120, 16);
-  for (let r = 110; r > 20; r -= 18) {
-    ctx.strokeStyle = G.p.lit ? 'rgba(255, 237, 176, 0.95)' : 'rgba(180, 200, 230, 0.5)';
-    ctx.lineWidth = 6;
+  ctx.fillRect(lx - 62, ly + 200, 124, 16);
+  ctx.fillStyle = 'rgba(190, 205, 235, 0.16)';
+  ctx.beginPath();
+  ctx.arc(lx, ly, 112, 0, Math.PI * 2);
+  ctx.fill();
+  // Radial spokes + prism facets: the lens reads as cut glass, not rings.
+  ctx.strokeStyle = G.p.lit ? 'rgba(255, 240, 200, 0.5)' : 'rgba(200, 215, 240, 0.4)';
+  ctx.lineWidth = 2;
+  for (let k = 0; k < 12; k++) {
+    const a = (k * Math.PI) / 6;
+    ctx.beginPath();
+    ctx.moveTo(lx + Math.cos(a) * 30, ly + Math.sin(a) * 30);
+    ctx.lineTo(lx + Math.cos(a) * 108, ly + Math.sin(a) * 108);
+    ctx.stroke();
+  }
+  for (let r = 106; r > 28; r -= 19) {
+    ctx.strokeStyle = G.p.lit ? 'rgba(255, 237, 176, 0.9)' : 'rgba(180, 200, 230, 0.55)';
+    ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.arc(lx, ly, r, 0, Math.PI * 2);
     ctx.stroke();
   }
-  ctx.fillStyle = G.p.lit ? PALETTE.lampGlow : 'rgba(200, 210, 230, 0.25)';
+  ctx.strokeStyle = '#8a732f';
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.arc(lx, ly, 116, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = G.p.lit ? PALETTE.lampGlow : 'rgba(200, 210, 230, 0.3)';
   ctx.beginPath();
   ctx.arc(lx, ly, 26, 0, Math.PI * 2);
   ctx.fill();
   if (G.p.lit) {
-    ctx.fillStyle = 'rgba(255, 237, 176, 0.25)';
+    const lg = ctx.createRadialGradient(lx, ly, 20, lx, ly, 175);
+    lg.addColorStop(0, 'rgba(255, 237, 176, 0.4)');
+    lg.addColorStop(1, 'rgba(255, 237, 176, 0)');
+    ctx.fillStyle = lg;
     ctx.beginPath();
-    ctx.arc(lx, ly, 150 + Math.sin(t * 2) * 8, 0, Math.PI * 2);
+    ctx.arc(lx, ly, 175, 0, Math.PI * 2);
     ctx.fill();
+    ctx.fillStyle = 'rgba(255, 237, 176, 0.22)';
+    for (let k = 0; k < 6; k++) {
+      const a = (k * Math.PI) / 3 + 0.3;
+      ctx.beginPath();
+      ctx.moveTo(lx, ly);
+      ctx.lineTo(lx + Math.cos(a - 0.06) * 210, ly + Math.sin(a - 0.06) * 210);
+      ctx.lineTo(lx + Math.cos(a + 0.06) * 210, ly + Math.sin(a + 0.06) * 210);
+      ctx.closePath();
+      ctx.fill();
+    }
   }
-  // Reservoir tank with oil level.
-  ctx.fillStyle = '#2c2438';
+  // Reservoir tank with a round brass oil gauge above it.
+  ctx.fillStyle = '#8a732f';
   ctx.fillRect(360, 420, 120, 110);
-  ctx.strokeStyle = '#8d8578';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(360, 420, 120, 110);
+  ctx.fillStyle = '#6e5a2f';
+  ctx.fillRect(360, 420, 120, 10);
+  ctx.fillStyle = '#2c2438';
+  ctx.fillRect(368, 432, 104, 88);
   if (G.p.oilIn) {
-    ctx.fillStyle = '#8a5a1a';
-    ctx.fillRect(366, 470, 108, 54);
+    ctx.fillStyle = '#c98a2e';
+    ctx.fillRect(372, 462, 96, 54);
+    ctx.fillStyle = 'rgba(255, 220, 140, 0.5)';
+    ctx.fillRect(372, 462, 96, 8);
   }
+  // Gauge dial: needle points FULL when oil is in, EMPTY when dry.
+  ctx.strokeStyle = '#6e5a2f';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(420, 385);
+  ctx.lineTo(420, 420);
+  ctx.stroke();
+  ctx.fillStyle = '#8a732f';
+  ctx.beginPath();
+  ctx.arc(420, 355, 32, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#f4ead8';
+  ctx.beginPath();
+  ctx.arc(420, 355, 25, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#2c1e12';
+  ctx.lineWidth = 2;
+  for (let k = 0; k <= 4; k++) {
+    const a = Math.PI * (0.75 + (k / 4) * 1.5);
+    ctx.beginPath();
+    ctx.moveTo(420 + Math.cos(a) * 20, 355 + Math.sin(a) * 20);
+    ctx.lineTo(420 + Math.cos(a) * 24, 355 + Math.sin(a) * 24);
+    ctx.stroke();
+  }
+  const needle = G.p.oilIn ? -0.9 : 2.4;
+  ctx.strokeStyle = '#b8452f';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(420, 355);
+  ctx.lineTo(420 + Math.cos(needle) * 20, 355 + Math.sin(needle) * 20);
+  ctx.stroke();
+  // (No in-scene label: the hotspot pill already reads "Oil gauge".)
   if (G.p.wickIn || G.p.lit) {
     ctx.strokeStyle = '#f4ead8';
     ctx.lineWidth = 4;
@@ -709,73 +933,243 @@ function drawLampRoom(ctx, G, t) {
   ctx.fillStyle = PALETTE.uiText;
   ctx.font = 'bold 13px sans-serif';
   ctx.fillText('RESERVOIR', 368, 552);
-  // Wick drawer (cabinet).
+  // Wick drawer: a cabinet with two drawers, brass knobs, spares on top.
   ctx.fillStyle = PALETTE.wood;
   ctx.fillRect(580, 470, 130, 110);
   ctx.fillStyle = PALETTE.woodDark;
   ctx.fillRect(580, 470, 130, 8);
   ctx.fillRect(580, 515, 130, 6);
+  ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(588, 478, 114, 30);
+  ctx.strokeRect(588, 528, 114, 44);
   ctx.fillStyle = PALETTE.uiGold;
   ctx.beginPath();
-  ctx.arc(645, 500, 6, 0, Math.PI * 2);
+  ctx.arc(645, 493, 6, 0, Math.PI * 2);
   ctx.fill();
+  ctx.beginPath();
+  ctx.arc(645, 550, 6, 0, Math.PI * 2);
+  ctx.fill();
+  // A spare wick roll + a small oil bottle on top of the cabinet.
+  ctx.strokeStyle = '#f4ead8';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(610, 456, 10, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = '#b8452f';
+  ctx.fillRect(664, 442, 16, 28);
+  ctx.fillStyle = '#7a2c1d';
+  ctx.fillRect(668, 436, 8, 8);
   ctx.fillStyle = PALETTE.uiText;
   ctx.font = 'bold 13px sans-serif';
   ctx.fillText('WICK DRAWER', 585, 600);
-  // Focus crank.
+  // Focus crank: a spoked wheel with a handle.
   ctx.strokeStyle = '#8d8578';
-  ctx.lineWidth = 8;
+  ctx.lineWidth = 7;
   ctx.beginPath();
-  ctx.arc(1060, 540, 34, 0, Math.PI * 2);
+  ctx.arc(1060, 540, 38, 0, Math.PI * 2);
   ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(1060, 540);
-  ctx.lineTo(1060 + Math.cos(t * (G.p.cranked ? 2 : 0)) * 34, 540 + Math.sin(t * (G.p.cranked ? 2 : 0)) * 34);
-  ctx.stroke();
+  ctx.lineWidth = 4;
+  for (let k = 0; k < 6; k++) {
+    const a = (k * Math.PI) / 3 + (G.p.cranked ? t * 0.6 : 0);
+    ctx.beginPath();
+    ctx.moveTo(1060, 540);
+    ctx.lineTo(1060 + Math.cos(a) * 38, 540 + Math.sin(a) * 38);
+    ctx.stroke();
+  }
   ctx.fillStyle = '#6e5a2f';
   ctx.beginPath();
   ctx.arc(1060, 540, 10, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = PALETTE.uiText;
-  ctx.font = 'bold 13px sans-serif';
-  ctx.fillText('FOCUS CRANK', 1000, 600);
-  // Stairs down, left.
-  ctx.fillStyle = '#2c2438';
+  ctx.fillStyle = '#c9a86a';
   ctx.beginPath();
-  ctx.moveTo(60, 600);
-  ctx.lineTo(200, 600);
-  ctx.lineTo(200, 470);
-  ctx.lineTo(170, 470);
-  ctx.lineTo(170, 540);
-  ctx.lineTo(90, 540);
-  ctx.lineTo(90, 470);
-  ctx.lineTo(60, 470);
-  ctx.closePath();
+  ctx.arc(1060 + 38, 540, 7, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = PALETTE.uiText;
   ctx.font = 'bold 13px sans-serif';
-  ctx.fillText('STAIRS DOWN', 84, 620);
+  ctx.fillText('FOCUS CRANK', 1000, 600);
+  // Stairs down, left: real steps with a handrail.
+  ctx.fillStyle = '#2c2438';
+  for (let i = 0; i < 5; i++) {
+    ctx.fillRect(60 + i * 30, 574 - i * 26, 30, 26);
+    ctx.fillStyle = '#4a3f5e';
+    ctx.fillRect(60 + i * 30, 574 - i * 26, 30, 4);
+    ctx.fillStyle = '#2c2438';
+  }
+  ctx.strokeStyle = '#8d8578';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(56, 566);
+  ctx.lineTo(212, 436);
+  ctx.stroke();
+  ctx.fillStyle = PALETTE.uiText;
+  ctx.font = 'bold 13px sans-serif';
+  ctx.fillText('STAIRS DOWN', 70, 624);
 }
 
 function drawShedInterior(ctx, G, t) {
-  ctx.fillStyle = '#4a3626';
-  ctx.fillRect(0, 0, VIEW_W, VIEW_H);
+  // Warmer, lamplit shed: moonlight shaft from a high window, a hanging
+  // lantern, stave-built barrels, rope coils, a shelf of jars, a workbench
+  // with the keeper's logbook open, and the fallen beam.
+  const wall = ctx.createLinearGradient(0, 0, 0, 580);
+  wall.addColorStop(0, '#6b4e33');
+  wall.addColorStop(1, '#54391f');
+  ctx.fillStyle = wall;
+  ctx.fillRect(0, 0, VIEW_W, 580);
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.18)';
+  for (let i = 1; i < 14; i++) ctx.fillRect(i * 92, 0, 3, 580);
   ctx.fillStyle = '#3a2a1c';
-  ctx.fillRect(0, 0, VIEW_W, 80);
-  ctx.fillStyle = '#5a4230';
-  for (let i = 0; i < 6; i++) ctx.fillRect(0, 110 + i * 70, VIEW_W, 4);
+  ctx.fillRect(0, 0, VIEW_W, 60);
+  // Round window + a shaft of moonlight falling across the room. Placed
+  // low enough to clear the taller objectives panel at the top left.
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(170, 210, 50, 0, Math.PI * 2);
+  ctx.clip();
+  ctx.fillStyle = '#2b2350';
+  ctx.fillRect(120, 160, 100, 100);
+  ctx.fillStyle = '#f4ead8';
+  ctx.beginPath();
+  ctx.arc(160, 200, 13, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.8)';
+  ctx.fillRect(195, 180, 2, 2);
+  ctx.fillRect(140, 235, 2, 2);
+  ctx.restore();
+  ctx.strokeStyle = '#8d8578';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.arc(170, 210, 50, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(200, 215, 240, 0.10)';
+  ctx.beginPath();
+  ctx.moveTo(145, 250);
+  ctx.lineTo(195, 250);
+  ctx.lineTo(430, 580);
+  ctx.lineTo(270, 580);
+  ctx.closePath();
+  ctx.fill();
+  // Hanging lantern: the warm heart of the shed. Hung left of centre so
+  // the staged dialogue box (parked top-centre) never hides it.
+  ctx.strokeStyle = '#2c1e12';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(300, 60);
+  ctx.lineTo(300, 120);
+  ctx.stroke();
+  const lg = ctx.createRadialGradient(300, 150, 6, 300, 150, 150);
+  lg.addColorStop(0, 'rgba(255, 210, 122, 0.42)');
+  lg.addColorStop(1, 'rgba(255, 210, 122, 0)');
+  ctx.fillStyle = lg;
+  ctx.beginPath();
+  ctx.arc(300, 150, 150, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#3a2f1d';
+  ctx.fillRect(286, 128, 28, 44);
+  ctx.fillStyle = PALETTE.lampAmber;
+  ctx.fillRect(291, 136, 18, 28);
+  ctx.fillStyle = '#6e5a2f';
+  ctx.beginPath();
+  ctx.moveTo(282, 128);
+  ctx.lineTo(318, 128);
+  ctx.lineTo(300, 116);
+  ctx.closePath();
+  ctx.fill();
+  // Floor: planks + scattered straw.
   ctx.fillStyle = '#6e5238';
   ctx.fillRect(0, 580, VIEW_W, 140);
-  // Barrels.
-  for (const [bx, by, s] of [[180, 480, 1], [260, 500, 0.85], [860, 490, 1], [940, 505, 0.85]]) {
+  ctx.fillStyle = '#54391f';
+  for (let i = 0; i < 12; i++) ctx.fillRect(i * 110, 580, 3, 140);
+  ctx.strokeStyle = '#c9a86a';
+  ctx.lineWidth = 2;
+  for (const [sx, sy] of [[300, 640], [330, 655], [760, 630], [800, 648], [520, 660]]) {
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    ctx.lineTo(sx + 18, sy + 3);
+    ctx.stroke();
+  }
+  // Barrels, stave-built: curved sides, top ellipse, iron hoops, highlight.
+  const barrel = (bx, by, s) => {
+    ctx.save();
+    ctx.translate(bx, by);
+    ctx.scale(s, s);
     ctx.fillStyle = '#7a5a34';
     ctx.beginPath();
-    ctx.ellipse(bx, by, 34 * s, 52 * s, 0, 0, Math.PI * 2);
+    ctx.moveTo(-30, -50);
+    ctx.quadraticCurveTo(-40, 0, -30, 50);
+    ctx.lineTo(30, 50);
+    ctx.quadraticCurveTo(40, 0, 30, -50);
+    ctx.closePath();
     ctx.fill();
     ctx.fillStyle = '#5a3f22';
-    ctx.fillRect(bx - 34 * s, by - 18 * s, 68 * s, 6);
-    ctx.fillRect(bx - 34 * s, by + 12 * s, 68 * s, 6);
+    ctx.beginPath();
+    ctx.ellipse(0, -50, 30, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 220, 150, 0.28)';
+    ctx.fillRect(-26, -46, 8, 92);
+    ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+    ctx.lineWidth = 2;
+    for (const lx of [-14, 0, 14]) {
+      ctx.beginPath();
+      ctx.moveTo(lx, -48);
+      ctx.lineTo(lx, 48);
+      ctx.stroke();
+    }
+    ctx.fillStyle = '#3a2f1d';
+    ctx.fillRect(-38, -22, 76, 6);
+    ctx.fillRect(-38, 16, 76, 6);
+    ctx.restore();
+  };
+  barrel(150, 500, 1);
+  barrel(235, 520, 0.85);
+  barrel(985, 520, 0.9);
+  // Rope coil hanging on a wall hook + a coil on the floor. The wall coil
+  // hangs below the staged dialogue box so it stays visible in the shot.
+  ctx.strokeStyle = '#c9a86a';
+  ctx.lineWidth = 6;
+  for (const r of [34, 24, 14]) {
+    ctx.beginPath();
+    ctx.arc(480, 265, r, 0, Math.PI * 2);
+    ctx.stroke();
   }
+  ctx.fillStyle = '#8d8578';
+  ctx.fillRect(476, 223, 8, 12);
+  ctx.strokeStyle = '#c9a86a';
+  ctx.lineWidth = 5;
+  for (const r of [30, 20, 11]) {
+    ctx.beginPath();
+    ctx.ellipse(430, 566, r, r * 0.45, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  // Shelf with three glass jars.
+  ctx.fillStyle = '#3a2f1d';
+  ctx.fillRect(700, 300, 210, 12);
+  const jar = (jx, jy, fill) => {
+    ctx.fillStyle = 'rgba(244, 234, 216, 0.22)';
+    ctx.beginPath();
+    ctx.moveTo(jx - 18, jy);
+    ctx.lineTo(jx - 18, jy - 44);
+    ctx.quadraticCurveTo(jx, jy - 52, jx + 18, jy - 44);
+    ctx.lineTo(jx + 18, jy);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = fill;
+    ctx.fillRect(jx - 16, jy - 26, 32, 24);
+    ctx.fillStyle = '#6e4a2f';
+    ctx.fillRect(jx - 14, jy - 52, 28, 8);
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(jx - 12, jy - 42);
+    ctx.lineTo(jx - 12, jy - 10);
+    ctx.stroke();
+  };
+  jar(740, 300, '#c98a2e');
+  jar(805, 300, '#5a7a3a');
+  jar(870, 300, '#4a3a2c');
+  ctx.fillStyle = PALETTE.uiText;
+  ctx.font = 'bold 12px sans-serif';
+  ctx.fillText('JARS & SPARE PARTS', 712, 330);
   // Fallen beam across the doorway (or rolled aside).
   if (!G.p.beamMoved) {
     ctx.save();
@@ -785,37 +1179,103 @@ function drawShedInterior(ctx, G, t) {
     ctx.fillRect(-130, -16, 260, 32);
     ctx.fillStyle = '#4a2f1d';
     ctx.fillRect(-130, -16, 260, 10);
+    ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(-110, 8);
+    ctx.lineTo(110, 8);
+    ctx.stroke();
+    ctx.fillStyle = '#6e5a2f';
+    ctx.fillRect(-140, -14, 16, 28);
+    ctx.fillRect(124, -14, 16, 28);
     ctx.restore();
     ctx.fillStyle = PALETTE.uiText;
     ctx.font = 'bold 13px sans-serif';
     ctx.fillText('FALLEN BEAM', 590, 330);
   } else {
     ctx.save();
-    ctx.translate(700, 540);
+    ctx.translate(700, 560);
     ctx.rotate(0.08);
     ctx.fillStyle = '#2c1e12';
     ctx.fillRect(-120, -14, 240, 28);
+    ctx.fillStyle = '#4a2f1d';
+    ctx.fillRect(-120, -14, 240, 9);
     ctx.restore();
   }
-  // Oil can on the shelf.
+  // Oil can on its shelf, left. (No in-scene label: the hotspot pill
+  // already reads "Oil can".)
   if (!G.p.hasOil) {
     ctx.fillStyle = '#3a2f1d';
     ctx.fillRect(240, 430, 120, 12);
     drawItemIcon(ctx, 'oil', 300, 408, 1.6);
   }
-  // Logbook on the workbench.
+  // Workbench with the keeper's logbook OPEN: two pages, lines, quill.
   ctx.fillStyle = '#6e4a2f';
-  ctx.fillRect(880, 500, 160, 20);
-  ctx.fillRect(900, 520, 12, 70);
-  ctx.fillRect(1000, 520, 12, 70);
-  ctx.fillStyle = '#c9a86a';
-  ctx.fillRect(930, 478, 60, 26);
-  ctx.strokeStyle = '#2c1e12';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(930, 478, 60, 26);
-  // Door out, right.
+  ctx.fillRect(860, 500, 200, 20);
+  ctx.fillRect(880, 520, 12, 70);
+  ctx.fillRect(1028, 520, 12, 70);
+  ctx.fillStyle = '#3a2f1d';
+  ctx.fillRect(900, 520, 120, 10);
+  // Open book: left + right page, visible ruled lines, red ribbon.
+  ctx.save();
+  ctx.translate(960, 488);
+  ctx.rotate(-0.04);
+  ctx.fillStyle = '#8a6a42';
+  ctx.fillRect(-62, -6, 124, 44);
+  ctx.fillStyle = '#e8d9b0';
+  ctx.beginPath();
+  ctx.moveTo(-56, 0);
+  ctx.lineTo(-2, 0);
+  ctx.lineTo(-2, 32);
+  ctx.lineTo(-56, 32);
+  ctx.closePath();
+  ctx.fill();
+  ctx.beginPath();
+  ctx.moveTo(2, 0);
+  ctx.lineTo(56, 0);
+  ctx.lineTo(56, 32);
+  ctx.lineTo(2, 32);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(60, 40, 20, 0.55)';
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < 4; i++) {
+    ctx.beginPath();
+    ctx.moveTo(-50, 8 + i * 6);
+    ctx.lineTo(-8, 8 + i * 6);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(8, 8 + i * 6);
+    ctx.lineTo(50, 8 + i * 6);
+    ctx.stroke();
+  }
+  ctx.fillStyle = '#b8452f';
+  ctx.fillRect(-4, 26, 8, 12);
+  ctx.restore();
+  // Quill + inkpot beside the book.
+  ctx.strokeStyle = '#f4f2ea';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(1030, 496);
+  ctx.quadraticCurveTo(1044, 482, 1052, 470);
+  ctx.stroke();
+  ctx.fillStyle = '#2c1e12';
+  ctx.beginPath();
+  ctx.arc(1036, 500, 7, 0, Math.PI * 2);
+  ctx.fill();
+  // Door out, right, with warm light seeping underneath.
   ctx.fillStyle = '#2c1e12';
   ctx.fillRect(1090, 400, 80, 180);
+  ctx.strokeStyle = 'rgba(0,0,0,0.4)';
+  ctx.lineWidth = 2;
+  for (const dx of [1110, 1130, 1150]) {
+    ctx.beginPath();
+    ctx.moveTo(dx, 400);
+    ctx.lineTo(dx, 580);
+    ctx.stroke();
+  }
+  ctx.fillStyle = 'rgba(255, 210, 122, 0.7)';
+  ctx.fillRect(1090, 576, 80, 4);
   ctx.fillStyle = '#ffd27a';
   ctx.beginPath();
   ctx.arc(1152, 490, 5, 0, Math.PI * 2);
@@ -836,13 +1296,21 @@ function drawCliffScene(ctx, G, t) {
   noticeBoard(ctx);
   drawGull(ctx, 700, 330, t, !G.p.hasFlint);
   drawBram(ctx, 300, 520, t);
-  // Ship on the horizon when the light is back.
+  // The supply ship on the horizon, lamps lit, coming in before dawn.
+  // It is always there at dusk; once the light is back its windows burn
+  // brighter and its mast lamp shows.
+  ctx.fillStyle = '#1e1e24';
+  ctx.fillRect(180, 448, 90, 12);
+  ctx.fillRect(210, 428, 8, 22);
+  ctx.fillStyle = G.p.ending || G.p.lit ? '#ffd27a' : 'rgba(255, 210, 122, 0.55)';
+  ctx.fillRect(192, 442, 6, 6);
+  ctx.fillRect(216, 442, 6, 6);
+  ctx.fillRect(240, 442, 6, 6);
   if (G.p.ending || G.p.lit) {
-    ctx.fillStyle = '#1e1e24';
-    ctx.fillRect(180, 448, 90, 12);
-    ctx.fillRect(210, 428, 8, 22);
     ctx.fillStyle = '#f4ead8';
     ctx.fillRect(204, 418, 20, 10);
+    ctx.fillStyle = 'rgba(255, 210, 122, 0.3)';
+    ctx.fillRect(180, 462, 90, 3);
   }
   // Wren.
   const walking = G.walkTarget !== null;
@@ -850,12 +1318,52 @@ function drawCliffScene(ctx, G, t) {
 }
 
 function drawEndingOverlay(ctx, G, t) {
-  ctx.fillStyle = 'rgba(20, 16, 38, 0.72)';
+  // Lighter veil so the lit scene stays visible: stars, a soft-edged
+  // gradient beam sweeping from the lamp, and the supply ship with its
+  // lights on, riding the horizon below the headline.
+  ctx.fillStyle = 'rgba(20, 16, 38, 0.5)';
   ctx.fillRect(0, 0, VIEW_W, VIEW_H);
-  ctx.fillStyle = PALETTE.lampGlow;
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  const stars = [[90, 80], [210, 50], [380, 70], [520, 40], [700, 60], [1140, 90], [1200, 50], [60, 200], [1240, 180]];
+  for (const [x, y] of stars) ctx.fillRect(x, y, 2, 2);
+  // Beam: layered gradient wedges from the lamp room, soft edges.
+  const a = G.beamAngle;
+  ctx.save();
+  ctx.translate(960, 135);
+  ctx.rotate(a);
+  for (const [spread, alpha] of [[0.16, 0.30], [0.09, 0.45], [0.045, 0.6]]) {
+    const grad = ctx.createLinearGradient(0, 0, 900, 0);
+    grad.addColorStop(0, `rgba(255, 237, 176, ${alpha})`);
+    grad.addColorStop(1, 'rgba(255, 237, 176, 0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(0, -10);
+    ctx.lineTo(900, -900 * Math.tan(spread));
+    ctx.lineTo(900, 900 * Math.tan(spread));
+    ctx.lineTo(0, 10);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+  // Glow at the lamp itself.
+  const gg = ctx.createRadialGradient(960, 135, 8, 960, 135, 130);
+  gg.addColorStop(0, 'rgba(255, 237, 176, 0.75)');
+  gg.addColorStop(1, 'rgba(255, 237, 176, 0)');
+  ctx.fillStyle = gg;
   ctx.beginPath();
-  ctx.arc(640, 200, 60 + Math.sin(t * 2) * 6, 0, Math.PI * 2);
+  ctx.arc(960, 135, 130, 0, Math.PI * 2);
   ctx.fill();
+  // The supply ship, safe now, lights on, on the horizon.
+  ctx.fillStyle = '#14101e';
+  ctx.fillRect(170, 448, 110, 13);
+  ctx.fillRect(205, 426, 9, 24);
+  ctx.fillStyle = '#ffd27a';
+  ctx.fillRect(186, 442, 7, 7);
+  ctx.fillRect(212, 442, 7, 7);
+  ctx.fillRect(238, 442, 7, 7);
+  ctx.fillRect(200, 418, 18, 9);
+  ctx.fillStyle = 'rgba(255, 210, 122, 0.35)';
+  ctx.fillRect(170, 464, 110, 3);
   ctx.fillStyle = PALETTE.uiGold;
   ctx.font = 'bold 54px sans-serif';
   ctx.textAlign = 'center';
@@ -878,7 +1386,7 @@ function drawEndingOverlay(ctx, G, t) {
 // Top bar: scene title, mute button, objective checklist.
 function drawTopBar(ctx, G) {
   const scene = SCENES[G.scene];
-  drawObjectives(ctx, G.objectives);
+  drawObjectives(ctx, G);
   ctx.fillStyle = PALETTE.uiPanelSoft;
   roundRect(ctx, 900, 16, 364, 34, 10);
   ctx.fill();
@@ -901,10 +1409,11 @@ export function drawGame(ctx, G, t) {
   else drawShedInterior(ctx, G, t);
 
   // Wren stands in the lamp room and the shed too (the cliff painter
-  // draws her already); ground lines differ per room.
+  // draws her already); ground lines differ per room. She is drawn
+  // larger indoors so the character reads against the room.
   if (G.scene === 'lamp' || G.scene === 'shed') {
     const walking = G.walkTarget !== null;
-    drawWren(ctx, G.wrenX, G.scene === 'lamp' ? 600 : 580, walking, t, G.facing);
+    drawWren(ctx, G.wrenX, G.scene === 'lamp' ? 600 : 580, walking, t, G.facing, G.scene === 'lamp' ? 1.3 : 1.2);
   }
 
   // Hotspot rings + labels stay visible while a dialogue is open: the
@@ -963,6 +1472,7 @@ function hotspotDone(G, h) {
   if (h.action === 'beam' || h.action === 'enter-shed') return p.beamMoved;
   if (h.action === 'gull-nest') return p.hasFlint;
   if (h.action === 'reservoir') return p.oilIn;
+  if (h.action === 'gauge') return p.oilIn;
   if (h.action === 'crank') return p.cranked;
   if (h.action === 'lens') return p.lit;
   return false;

@@ -30,14 +30,17 @@ export function applyShot(G, name) {
     setItems(['oil', 'fish']);
     p.hasFish = true;
     G.dialogue = bramDialogue({ bramTalks: 1, bramGaveFish: false, gullFed: false, lit: false });
+    // Park the box at the top of the sky so every hotspot ring, Bram and
+    // Wren stay fully visible in the same frame as the dialogue.
+    G.dialogue.box = { x: 380, y: 60, w: 560 };
     G.narration = null;
     return true;
   }
   if (name === 'lamproom') {
     // Lamp room: lens, crank, reservoir; Wren's line; flint + wick carried.
-    // Wren stands by the stairs, left of the dialogue box.
+    // Wren stands clear of the stairs, right of the dialogue box.
     G.scene = 'lamp';
-    G.wrenX = 200;
+    G.wrenX = 260;
     G.facing = 1;
     G.walkTarget = null;
     p.hasCrowbar = true;
@@ -48,9 +51,9 @@ export function applyShot(G, name) {
     p.hasWick = true;
     setItems(['flint', 'wick']);
     G.dialogue = wrenLine('Oil in. Wick ready \u2014 one spark left.');
-    // Park the box at the top of the room (empty wall) so the reservoir
-    // and wick-drawer rings stay fully visible in the same frame.
-    G.dialogue.box = { x: 280, y: 120, w: 520 };
+    // Small box at the top of the room (empty wall) so the reservoir,
+    // gauge and wick-drawer rings stay fully visible in the same frame.
+    G.dialogue.box = { x: 360, y: 96, w: 480, h: 120 };
     G.narration = null;
     return true;
   }
@@ -87,9 +90,9 @@ export function applyShot(G, name) {
     p.hasFish = true;
     setItems(['crowbar', 'fish']);
     G.dialogue = wrenLine('Oil. At last \u2014 the lamp can drink again.');
-    // Same top-of-room park as the lamp room: keeps all four shed
-    // hotspot rings (beam, oil can, logbook, door) fully visible.
-    G.dialogue.box = { x: 280, y: 120, w: 520 };
+    // Same top-of-room park as the lamp room, smaller box: keeps all four
+    // shed hotspot rings (beam, oil can, logbook, door) fully visible.
+    G.dialogue.box = { x: 360, y: 96, w: 480, h: 120 };
     G.narration = null;
     return true;
   }

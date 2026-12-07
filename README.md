@@ -6,7 +6,7 @@
 
 You are Wren, the new keeper of Gullrock Lighthouse. The lamp has been dark for three nights, and the supply ship arrives before dawn. Relight it.
 
-A complete, original point-and-click adventure in the browser: 3 painted scenes (cliff path at dusk, lamp room, oil shed), 15 labelled hotspots, a 5-item inventory, a dialogue system, and an NPC who remembers what you did. Three story puzzles, solved from the story — never by combining everything with everything:
+A complete, original point-and-click adventure in the browser: 3 painted scenes (cliff path at dusk, lamp room, oil shed), 16 labelled hotspots, a 5-item inventory, a dialogue system, and an NPC who remembers what you did. The old keeper's logbook can be read again page by page, and a brass oil gauge in the lamp room (plus the HUD) shows the lamp's oil at a glance. Three story puzzles, solved from the story — never by combining everything with everything:
 
 1. Pry the fallen beam off the shed door with the crowbar, and find the oil can inside.
 2. Listen to Bram the old sailor twice and he shares his smoked fish; trade it to the gull for the flint it stole.
